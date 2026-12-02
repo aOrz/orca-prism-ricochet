@@ -104,6 +104,7 @@ body {
   color: #38bdf8;
   border: 1px solid rgba(56, 189, 248, 0.3);
   white-space: nowrap;
+  flex-shrink: 0;
 }
 
 .mode-badge.daily {
@@ -137,9 +138,13 @@ html.light .stat-chip {
 .stat-label {
   font-size: 9px;
   text-transform: uppercase;
-  letter-spacing: 0.04em;
+  letter-spacing: 0.03em;
   color: var(--pr-muted);
   line-height: 1.1;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  max-width: 100%;
 }
 
 .stat-value {
@@ -180,14 +185,23 @@ html.light .stat-value.score {
   font-size: 11px;
   color: var(--pr-muted);
   padding: 0 2px;
-  gap: 6px;
+  gap: 5px;
+  min-width: 0;
 }
 
 .hud-sub-group {
   display: inline-flex;
   align-items: center;
-  gap: 8px;
+  gap: 6px;
   min-width: 0;
+  overflow: hidden;
+}
+
+.hud-sub-right {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  flex-shrink: 0;
 }
 
 .sub-pill {
@@ -197,6 +211,15 @@ html.light .stat-value.score {
   font-family: var(--pr-mono);
   font-size: 11px;
   white-space: nowrap;
+  flex-shrink: 0;
+}
+
+.sub-pill.core-pill {
+  display: block;
+  min-width: 0;
+  flex-shrink: 1;
+  overflow: hidden;
+  text-overflow: ellipsis;
 }
 
 .sub-pill.shield {
@@ -314,7 +337,11 @@ html.light .ctrl-btn:hover:not(:disabled) {
 .ctrl-btn-sub {
   font-size: 9px;
   color: var(--pr-muted);
-  line-height: 1;
+  line-height: 1.1;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  max-width: 100%;
 }
 
 .badge-count {
@@ -364,23 +391,68 @@ html.light .ctrl-btn:hover:not(:disabled) {
 
 .modal-header {
   display: flex;
-  align-items: center;
+  align-items: flex-start;
   justify-content: space-between;
   gap: 8px;
 }
 
+.modal-header-text {
+  min-width: 0;
+  flex: 1 1 auto;
+}
+
 .modal-title {
   margin: 0;
-  font-size: 16px;
+  font-size: 15.5px;
   font-weight: 800;
   letter-spacing: 0.01em;
+  line-height: 1.25;
 }
 
 .modal-subtitle {
-  margin: 0;
+  margin: 2px 0 0;
   font-size: 11px;
   color: #94a3b8;
-  line-height: 1.4;
+  line-height: 1.38;
+}
+
+/* Compact Language Switcher */
+.lang-switch {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 4px;
+  padding: 3px;
+  border-radius: 8px;
+  background: rgba(15, 23, 42, 0.9);
+  border: 1px solid rgba(148, 163, 184, 0.2);
+}
+
+.lang-btn {
+  padding: 4px 4px;
+  border-radius: 6px;
+  border: 1px solid transparent;
+  background: transparent;
+  color: #94a3b8;
+  font-family: var(--pr-font);
+  font-size: 10.5px;
+  font-weight: 700;
+  line-height: 1.2;
+  cursor: pointer;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  transition: background 0.14s ease, color 0.14s ease, border-color 0.14s ease;
+}
+
+.lang-btn:hover {
+  color: #e2e8f0;
+  background: rgba(30, 41, 59, 0.7);
+}
+
+.lang-btn.selected {
+  background: rgba(56, 189, 248, 0.18);
+  border-color: rgba(56, 189, 248, 0.55);
+  color: #f8fafc;
 }
 
 /* Buttons inside modals */
@@ -436,13 +508,28 @@ html.light .ctrl-btn:hover:not(:disabled) {
   color: #bae6fd;
   display: flex;
   justify-content: space-between;
+  align-items: center;
+  gap: 6px;
   font-family: var(--pr-mono);
+  min-width: 0;
+}
+
+.resume-meta > span:first-child {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.resume-meta > span:last-child {
+  flex-shrink: 0;
+  white-space: nowrap;
 }
 
 /* Mode Segmented Switch */
 .mode-switch {
   display: grid;
-  grid-template-columns: 1fr 1fr;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
   gap: 6px;
 }
 
@@ -460,6 +547,15 @@ html.light .ctrl-btn:hover:not(:disabled) {
   font-size: 12px;
   font-weight: 700;
   cursor: pointer;
+  min-width: 0;
+  overflow: hidden;
+}
+
+.mode-btn > span {
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  max-width: 100%;
 }
 
 .mode-btn small {
@@ -467,6 +563,10 @@ html.light .ctrl-btn:hover:not(:disabled) {
   font-size: 10px;
   font-weight: 500;
   color: #94a3b8;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  max-width: 100%;
 }
 
 .mode-btn.selected {
@@ -510,7 +610,8 @@ html.light .ctrl-btn:hover:not(:disabled) {
   display: flex;
   align-items: center;
   justify-content: space-between;
-  gap: 6px;
+  flex-wrap: wrap;
+  gap: 3px 6px;
 }
 
 .core-name {
@@ -519,6 +620,7 @@ html.light .ctrl-btn:hover:not(:disabled) {
   display: inline-flex;
   align-items: center;
   gap: 6px;
+  min-width: 0;
 }
 
 .core-dot {
@@ -571,13 +673,16 @@ html.light .ctrl-btn:hover:not(:disabled) {
   display: flex;
   align-items: center;
   justify-content: space-between;
-  gap: 6px;
+  flex-wrap: wrap;
+  gap: 4px 6px;
 }
 
 .upgrade-name-wrap {
   display: inline-flex;
   align-items: center;
   gap: 6px;
+  min-width: 0;
+  flex: 1 1 auto;
 }
 
 .upgrade-key {
@@ -586,6 +691,7 @@ html.light .ctrl-btn:hover:not(:disabled) {
   justify-content: center;
   width: 18px;
   height: 18px;
+  flex-shrink: 0;
   border-radius: 5px;
   font-family: var(--pr-mono);
   font-size: 10px;
@@ -598,12 +704,15 @@ html.light .ctrl-btn:hover:not(:disabled) {
 .upgrade-name {
   font-size: 13px;
   font-weight: 700;
+  min-width: 0;
+  overflow-wrap: anywhere;
 }
 
 .upgrade-pills {
   display: inline-flex;
   align-items: center;
   gap: 4px;
+  flex-shrink: 0;
 }
 
 .arch-pill {
@@ -698,8 +807,17 @@ html.light .ctrl-btn:hover:not(:disabled) {
 
 .btn-row {
   display: grid;
-  grid-template-columns: 1fr 1fr;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
   gap: 6px;
+}
+
+.btn-row > button {
+  min-width: 0;
+  padding: 9px 6px;
+  font-size: 12px;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
 }
 
 .new-record-badge {
@@ -712,6 +830,8 @@ html.light .ctrl-btn:hover:not(:disabled) {
   color: #fde047;
   font-size: 10px;
   font-weight: 700;
+  white-space: nowrap;
+  flex-shrink: 0;
 }
 
 .shortcuts-hint {
@@ -724,14 +844,32 @@ html.light .ctrl-btn:hover:not(:disabled) {
   border: 1px solid rgba(148, 163, 184, 0.14);
 }
 
-/* Compact adjustments for ultra-narrow 300px sidebars */
-@media (max-width: 330px) {
+/* Compact adjustments for ultra-narrow 300px-340px sidebars */
+@media (max-width: 340px) {
   .app-shell {
     padding: 6px;
     gap: 5px;
   }
+  .overlay {
+    padding: 8px;
+  }
+  .modal-card {
+    padding: 11px;
+    gap: 8px;
+  }
+  .modal-title {
+    font-size: 14.5px;
+  }
   .stat-value {
     font-size: 12px;
+  }
+  .hud-subbar,
+  .sub-pill {
+    font-size: 10px;
+  }
+  .hud-sub-group,
+  .hud-sub-right {
+    gap: 4px;
   }
   .ctrl-btn {
     padding: 5px 2px;
@@ -739,5 +877,20 @@ html.light .ctrl-btn:hover:not(:disabled) {
   }
   .ctrl-btn-top {
     font-size: 11px;
+  }
+  .mode-btn {
+    padding: 6px 4px;
+    font-size: 11.5px;
+  }
+  .mode-btn small {
+    font-size: 9.5px;
+  }
+  .lang-btn {
+    font-size: 10px;
+    padding: 4px 2px;
+  }
+  .btn-row > button {
+    font-size: 11px;
+    padding: 8px 4px;
   }
 }

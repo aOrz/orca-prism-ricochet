@@ -1,5 +1,6 @@
 // Prism Ricochet - Fault-Tolerant Persistence Adapter
 
+import { isLocalePref } from './i18n.ts'
 import type {
   GameMode,
   RecordsData,
@@ -213,12 +214,25 @@ export function createStorageAdapter(backend: StorageBackend = resolveDefaultBac
     return {
       muted: Boolean(raw.muted),
       lastCoreId: isPrismCoreId(raw.lastCoreId) ? raw.lastCoreId : 'scatter',
-      lastMode: raw.lastMode === 'daily' || raw.lastMode === 'endless' ? raw.lastMode : 'endless'
+      lastMode: raw.lastMode === 'daily' || raw.lastMode === 'endless' ? raw.lastMode : 'endless',
+      locale: isLocalePref(raw.locale) ? raw.locale : 'auto'
     }
   }
 
   function savePrefs(partial: Partial<UserPrefs>): UserPrefs {
-    const merged: UserPrefs = { ...loadPrefs(), ...partial }
+    const prev = loadPrefs()
+    const merged: UserPrefs = {
+      muted: partial.muted !== undefined ? Boolean(partial.muted) : prev.muted,
+      lastCoreId:
+        partial.lastCoreId !== undefined && isPrismCoreId(partial.lastCoreId)
+          ? partial.lastCoreId
+          : prev.lastCoreId,
+      lastMode:
+        partial.lastMode === 'daily' || partial.lastMode === 'endless'
+          ? partial.lastMode
+          : prev.lastMode,
+      locale: partial.locale !== undefined && isLocalePref(partial.locale) ? partial.locale : prev.locale
+    }
     safeWrite(PREFS_KEY, merged)
     return merged
   }

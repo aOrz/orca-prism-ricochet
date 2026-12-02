@@ -91,11 +91,11 @@ export const ARCHETYPES: Record<
   'SPLIT' | 'LASER' | 'BLAST' | 'FROST' | 'BALLISTICS',
   ArchetypeMeta
 > = {
-  SPLIT: { id: 'split', name: '分裂流', en: 'Split', color: '#38bdf8' },
-  LASER: { id: 'laser', name: '激光流', en: 'Laser', color: '#f472b6' },
-  BLAST: { id: 'blast', name: '爆破流', en: 'Blast', color: '#fb923c' },
-  FROST: { id: 'frost', name: '冰霜流', en: 'Frost', color: '#67e8f9' },
-  BALLISTICS: { id: 'ballistics', name: '弹道流', en: 'Ballistics', color: '#a78bfa' }
+  SPLIT: { id: 'split', nameKey: 'archetype.split', color: '#38bdf8' },
+  LASER: { id: 'laser', nameKey: 'archetype.laser', color: '#f472b6' },
+  BLAST: { id: 'blast', nameKey: 'archetype.blast', color: '#fb923c' },
+  FROST: { id: 'frost', nameKey: 'archetype.frost', color: '#67e8f9' },
+  BALLISTICS: { id: 'ballistics', nameKey: 'archetype.ballistics', color: '#a78bfa' }
 }
 
 export function cellRect(col: number, row: number): CellRect {

@@ -282,7 +282,7 @@ function addParticles(state, x, y, color, count = 8, speed = 130) {
         });
     }
 }
-function addFloatingText(state, x, y, text, color = '#f8fafc', scale = 1) {
+function addFloatingText(state, x, y, text, color = '#f8fafc', scale = 1, textKey, textParams) {
     if (state.effects.floatingTexts.length >= MAX_FLOATING_TEXTS) {
         state.effects.floatingTexts.shift();
     }
@@ -291,11 +291,16 @@ function addFloatingText(state, x, y, text, color = '#f8fafc', scale = 1) {
         y,
         vy: -34,
         text,
+        textKey,
+        textParams,
         color,
         scale,
         life: 0.65,
         maxLife: 0.65
     });
+}
+function addLocalizedFloatingText(state, x, y, textKey, color = '#f8fafc', scale = 1, textParams) {
+    addFloatingText(state, x, y, '', color, scale, textKey, textParams);
 }
 function addShockwave(state, x, y, maxRadius, color) {
     state.effects.shockwaves.push({
@@ -669,7 +674,7 @@ function applyBrickDamage(state, brick, rawDamage, source, hitX, hitY, ball = nu
         pushEvent(state, { type: 'shatter', brickType: brick.type, combo: state.turnCombo });
         if (brick.type === BRICK_TYPES.RELIC_CORE) {
             state.pendingBonusUpgrade += 1;
-            addFloatingText(state, rect.cx, rect.cy, '+棱镜强化!', '#fde047', 1.25);
+            addLocalizedFloatingText(state, rect.cx, rect.cy, 'canvas.bonusUpgrade', '#fde047', 1.2);
             addShockwave(state, rect.cx, rect.cy, 110, '#facc15');
         }
         if (stats.novaDamage > 0 && source !== 'blast') {
@@ -896,7 +901,7 @@ export function step(state, dt) {
                         brick.hp = 0;
                         state.pendingBallGain += 1;
                         addParticles(state, rect.cx, rect.cy, '#34d399', 10, 140);
-                        addFloatingText(state, rect.cx, rect.cy, '+1球', '#34d399', 1.05);
+                        addLocalizedFloatingText(state, rect.cx, rect.cy, 'canvas.orbGain', '#34d399', 1.05);
                         pushEvent(state, { type: 'orb' });
                     }
                     continue;
@@ -1017,7 +1022,7 @@ export function resolveTurn(state) {
                 }
             }
             state.bricks = state.bricks.filter((b) => b.row < WARN_ROW);
-            addFloatingText(state, BOARD_W * 0.5, LAUNCH_Y - 40, '护盾触发 · 危机解除!', '#c4b5fd', 1.25);
+            addLocalizedFloatingText(state, BOARD_W * 0.5, LAUNCH_Y - 40, 'canvas.shieldSave', '#c4b5fd', 1.2);
             pushEvent(state, { type: 'shield_save' });
         }
         else {
@@ -1030,7 +1035,9 @@ export function resolveTurn(state) {
     if (!remainingSolid) {
         const clearBonus = state.wave * 50;
         state.score += clearBonus;
-        addFloatingText(state, BOARD_W * 0.5, BOARD_H * 0.4, `全清奖励 +${clearBonus}!`, '#38bdf8', 1.25);
+        addLocalizedFloatingText(state, BOARD_W * 0.5, BOARD_H * 0.4, 'canvas.boardClear', '#38bdf8', 1.2, {
+            bonus: clearBonus
+        });
     }
     const completedWave = state.wave;
     state.wave += 1;

@@ -14,12 +14,11 @@ import type {
 export const PRISM_CORES: readonly PrismCoreDef[] = [
   {
     id: 'scatter',
-    name: '散射核心',
-    en: 'Scatter Core',
+    nameKey: 'core.scatter.name',
+    taglineKey: 'core.scatter.tagline',
+    descriptionKey: 'core.scatter.desc',
     archetype: 'split',
     color: '#38bdf8',
-    tagline: '高弹幕 · 分光连击',
-    description: '初始 +4 颗光子球（共 9 颗），自带 1 层「回响光子」：每 14 连击折射出额外子光子。',
     startingBalls: 9,
     startingDamage: 1,
     startingShields: 0,
@@ -27,12 +26,11 @@ export const PRISM_CORES: readonly PrismCoreDef[] = [
   },
   {
     id: 'beam',
-    name: '聚光核心',
-    en: 'Beam Core',
+    nameKey: 'core.beam.name',
+    taglineKey: 'core.beam.tagline',
+    descriptionKey: 'core.beam.desc',
     archetype: 'laser',
     color: '#f472b6',
-    tagline: '激光穿透 · 整行扫射',
-    description: '初始基础伤害 +1，自带 1 层「首球聚光」：每回合首颗光子首次命中触发横向贯穿激光。',
     startingBalls: 5,
     startingDamage: 2,
     startingShields: 0,
@@ -40,12 +38,11 @@ export const PRISM_CORES: readonly PrismCoreDef[] = [
   },
   {
     id: 'nova',
-    name: '超新星核心',
-    en: 'Nova Core',
+    nameKey: 'core.nova.name',
+    taglineKey: 'core.nova.tagline',
+    descriptionKey: 'core.nova.desc',
     archetype: 'blast',
     color: '#fb923c',
-    tagline: '连锁爆破 · 护盾容错',
-    description: '自带 1 层「超新星爆裂」与 1 层底部护盾：击碎砖块触发周围脉冲溅射。',
     startingBalls: 6,
     startingDamage: 1,
     startingShields: 1,
@@ -57,155 +54,155 @@ export const UPGRADE_CATALOG: readonly UpgradeDef[] = [
   // --- SPLIT ARCHETYPE ---
   {
     id: 'prism_split',
-    name: '分光折射',
+    nameKey: 'upgrade.prism_split.name',
+    summaryKey: 'upgrade.prism_split.desc',
     archetype: 'split',
     maxStacks: 4,
     weight: 10,
-    icon: 'split',
-    summary: '命中 18% (+10%/层) 概率折射出 1 颗临时子光子（存在 4 次弹射）'
+    icon: 'split'
   },
   {
     id: 'diamond_amplify',
-    name: '菱镜共振',
+    nameKey: 'upgrade.diamond_amplify.name',
+    summaryKey: 'upgrade.diamond_amplify.desc',
     archetype: 'split',
     maxStacks: 3,
     weight: 8,
-    icon: 'diamond',
-    summary: '命中菱形棱镜额外折射 +1 (+1/层) 颗子光子，且子光子伤害 +35%'
+    icon: 'diamond'
   },
   {
     id: 'cascade_echo',
-    name: '回响光子',
+    nameKey: 'upgrade.cascade_echo.name',
+    summaryKey: 'upgrade.cascade_echo.desc',
     archetype: 'split',
     maxStacks: 3,
     weight: 9,
-    icon: 'echo',
-    summary: '每累计 14 次连击（每层 -3 次），从撞击点分裂出额外追踪子光子'
+    icon: 'echo'
   },
 
   // --- LASER ARCHETYPE ---
   {
     id: 'first_laser',
-    name: '首球聚光',
+    nameKey: 'upgrade.first_laser.name',
+    summaryKey: 'upgrade.first_laser.desc',
     archetype: 'laser',
     maxStacks: 3,
     weight: 10,
-    icon: 'hlaser',
-    summary: '每回合前 1 (+1/层) 颗光子首次命中砖块时，激发横向穿透激光扫射整行'
+    icon: 'hlaser'
   },
   {
     id: 'vertical_pulse',
-    name: '纵贯光束',
+    nameKey: 'upgrade.vertical_pulse.name',
+    summaryKey: 'upgrade.vertical_pulse.desc',
     archetype: 'laser',
     maxStacks: 3,
     weight: 9,
-    icon: 'vlaser',
-    summary: '每累计 11 次命中（每层 -2 次），向命中列发射纵向穿透激光'
+    icon: 'vlaser'
   },
   {
     id: 'laser_overcharge',
-    name: '激光过载',
+    nameKey: 'upgrade.laser_overcharge.name',
+    summaryKey: 'upgrade.laser_overcharge.desc',
     archetype: 'laser',
     maxStacks: 4,
     weight: 8,
-    icon: 'charge',
-    summary: '所有激光伤害 +65%/层，并对命中的砖块施加易伤（承受伤害 +25%）'
+    icon: 'charge'
   },
 
   // --- BLAST / BURN ARCHETYPE ---
   {
     id: 'nova_shatter',
-    name: '超新星爆裂',
+    nameKey: 'upgrade.nova_shatter.name',
+    summaryKey: 'upgrade.nova_shatter.desc',
     archetype: 'blast',
     maxStacks: 4,
     weight: 10,
-    icon: 'nova',
-    summary: '击碎砖块触发周围 3×3 能量冲击波，造成 3×基础伤害 (+2×/层) 溅射'
+    icon: 'nova'
   },
   {
     id: 'thermal_burn',
-    name: '灼热余辉',
+    nameKey: 'upgrade.thermal_burn.name',
+    summaryKey: 'upgrade.thermal_burn.desc',
     archetype: 'blast',
     maxStacks: 4,
     weight: 9,
-    icon: 'burn',
-    summary: '命中施加灼烧：每回合结束时灼烧砖块自动扣除 2×基础伤害 (+1.5×/层)'
+    icon: 'burn'
   },
   {
     id: 'chain_detonate',
-    name: '链式殉爆',
+    nameKey: 'upgrade.chain_detonate.name',
+    summaryKey: 'upgrade.chain_detonate.desc',
     archetype: 'blast',
     maxStacks: 3,
     weight: 7,
-    icon: 'chain',
-    summary: '灼烧中的砖块被击碎时，向相邻格传播灼烧并追加范围脉冲'
+    icon: 'chain'
   },
 
   // --- FROST / CONTROL ARCHETYPE ---
   {
     id: 'cryo_prism',
-    name: '绝对零度',
+    nameKey: 'upgrade.cryo_prism.name',
+    summaryKey: 'upgrade.cryo_prism.desc',
     archetype: 'frost',
     maxStacks: 4,
     weight: 10,
-    icon: 'frost',
-    summary: '命中 24% (+12%/层) 概率冻结砖块，冻结砖块本回合结束时不会下落'
+    icon: 'frost'
   },
   {
     id: 'brittle_shatter',
-    name: '脆冰裂解',
+    nameKey: 'upgrade.brittle_shatter.name',
+    summaryKey: 'upgrade.brittle_shatter.desc',
     archetype: 'frost',
     maxStacks: 3,
     weight: 8,
-    icon: 'brittle',
-    summary: '对冻结中的砖块造成 +60% (+45%/层) 额外伤害，并在暴击时传播冻结'
+    icon: 'brittle'
   },
   {
     id: 'gravity_well',
-    name: '重力停滞场',
+    nameKey: 'upgrade.gravity_well.name',
+    summaryKey: 'upgrade.gravity_well.desc',
     archetype: 'frost',
     maxStacks: 2,
     weight: 7,
-    icon: 'gravity',
-    summary: '每 3 回合（2 层为每 2 回合），自动冻结最底部的 2 行危险砖块'
+    icon: 'gravity'
   },
 
   // --- BALLISTICS / SURVIVAL ---
   {
     id: 'photon_pack',
-    name: '光子扩容',
+    nameKey: 'upgrade.photon_pack.name',
+    summaryKey: 'upgrade.photon_pack.desc',
     archetype: 'ballistics',
     maxStacks: 6,
     weight: 11,
-    icon: 'balls',
-    summary: '永久增加 +3 颗发射光子球，火力更密集'
+    icon: 'balls'
   },
   {
     id: 'high_energy',
-    name: '高能聚焦',
+    nameKey: 'upgrade.high_energy.name',
+    summaryKey: 'upgrade.high_energy.desc',
     archetype: 'ballistics',
     maxStacks: 6,
     weight: 11,
-    icon: 'power',
-    summary: '所有光子基础伤害永久 +1，暴击与技能收益同步放大'
+    icon: 'power'
   },
   {
     id: 'critical_lens',
-    name: '暴击透镜',
+    nameKey: 'upgrade.critical_lens.name',
+    summaryKey: 'upgrade.critical_lens.desc',
     archetype: 'ballistics',
     maxStacks: 4,
     weight: 9,
-    icon: 'crit',
-    summary: '22% (+14%/层) 概率触发 2.2× 暴击伤害，击杀时直接穿透不反弹'
+    icon: 'crit'
   },
   {
     id: 'aegis_barrier',
-    name: '棱镜护盾',
+    nameKey: 'upgrade.aegis_barrier.name',
+    summaryKey: 'upgrade.aegis_barrier.desc',
     archetype: 'ballistics',
     maxStacks: 4,
     weight: 7,
-    icon: 'shield',
-    summary: '立即获得 +1 层底部护盾（最多 3 层）：挡住一次触底危机并气化底行砖块'
+    icon: 'shield'
   }
 ]
 

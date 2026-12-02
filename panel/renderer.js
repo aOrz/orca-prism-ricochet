@@ -1,6 +1,7 @@
 // Prism Ricochet - Procedural Optical HTML5 Canvas 2D Renderer (100% Original)
 import { BALL_RADIUS, BOARD_H, BOARD_W, BRICK_TYPES, DANGER_LINE_Y, LAUNCH_Y, STATES, WARN_ROW, cellRect } from "./constants.js";
 import { computeAimPreview, getBrickPolygon, hasDangerWarning } from "./engine.js";
+import { t } from "./i18n.js";
 import { CORE_BY_ID } from "./upgrades.js";
 function brickPalette(brick) {
     if (brick.type === BRICK_TYPES.RELIC_CORE) {
@@ -372,7 +373,8 @@ export function createRenderer(canvas) {
             ctx.fillStyle = 'rgba(148, 163, 184, 0.9)';
             ctx.font = '600 11px system-ui, sans-serif';
             ctx.textAlign = 'center';
-            ctx.fillText('松手取消发射', state.launchX, LAUNCH_Y - 26);
+            const cancelX = Math.max(72, Math.min(BOARD_W - 72, state.launchX));
+            ctx.fillText(t('canvas.cancelAim'), cancelX, LAUNCH_Y - 26, BOARD_W - 24);
             ctx.restore();
         }
         // 6. Active Photon Balls & Trails
@@ -434,13 +436,15 @@ export function createRenderer(canvas) {
         // 8. Floating Combat Text
         for (const ft of state.effects.floatingTexts) {
             const alpha = Math.max(0, ft.life / ft.maxLife);
+            const label = ft.textKey ? t(ft.textKey, ft.textParams) : ft.text;
+            const safeX = Math.max(46, Math.min(BOARD_W - 46, ft.x));
             ctx.save();
             ctx.globalAlpha = alpha;
             ctx.fillStyle = ft.color;
-            ctx.font = `700 ${Math.round(12 * ft.scale)}px ui-monospace, SFMono-Regular, monospace`;
+            ctx.font = `700 ${Math.round(12 * ft.scale)}px ui-monospace, SFMono-Regular, system-ui, sans-serif`;
             ctx.textAlign = 'center';
             ctx.textBaseline = 'middle';
-            ctx.fillText(ft.text, ft.x, ft.y);
+            ctx.fillText(label, safeX, ft.y, BOARD_W - 20);
             ctx.restore();
         }
         // 9. Shield Flash
@@ -459,7 +463,7 @@ export function createRenderer(canvas) {
             ctx.fillStyle = `rgba(226, 232, 240, ${0.55 + 0.35 * Math.sin(timeSec * 3.2)})`;
             ctx.font = '600 12px system-ui, -apple-system, sans-serif';
             ctx.textAlign = 'center';
-            ctx.fillText('按住拖拽瞄准 · 松手发射光子', BOARD_W * 0.5, LAUNCH_Y - 46);
+            ctx.fillText(t('canvas.aimHint'), BOARD_W * 0.5, LAUNCH_Y - 46, BOARD_W - 24);
             ctx.restore();
         }
         ctx.restore();

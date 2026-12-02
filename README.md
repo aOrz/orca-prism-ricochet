@@ -34,6 +34,9 @@
 - **程序化视觉与音频**：
   - 全程 HTML5 Canvas 2D 高清矢量绘制（支持 `devicePixelRatio` 与 300px–480px 竖屏自适应）。
   - Web Audio API 实时程序化合成五声音阶光学折射音效（连击越高音调越清亮），首次交互自动解锁，一键静音。
+- **三语国际化支持（简体中文 / English / 日本語）**：
+  - 零外部依赖强类型 `i18n`，支持自动检测语言（按 URL 参数 `?lang=` / `?locale=` → 非默认 `html[lang]` → `navigator.languages` / `navigator.language` 优先级，`zh*` → 中文、`ja*` → 日语、其余自动回退英文）。
+  - 主菜单顶部内置紧凑语言切换器（`Auto` / `中文` / `EN` / `日本語`），即时切换 HUD、核心、16 种强化模组、构筑面板与 Canvas 画面提示文案，自动持久化且不中断当前对局。
 
 ---
 
@@ -93,6 +96,7 @@ npm run build
 ├── tsconfig.json           # 严格 TS 编译配置（src/*.ts -> panel/*.js）
 ├── src/                    # 100% 严格 TypeScript 源码
 │   ├── types.ts            # 领域类型定义
+│   ├── i18n.ts             # 零依赖强类型三语国际化（zh / en / ja）与语言自动检测
 │   ├── constants.ts        # 棋盘几何常量与 Mulberry32 可序列化 PRNG
 │   ├── upgrades.ts         # 3 种核心与 16 种五流派肉鸽模组定义
 │   ├── engine.ts           # 无头物理引擎、防卡死、射线预测、肉鸽触发与序列化
@@ -105,7 +109,8 @@ npm run build
 │   ├── styles.css
 │   └── *.js                # 由 src/*.ts 编译生成的原生 ES 模块
 └── test/
-    └── engine.test.ts      # 覆盖物理、防卡死、肉鸽流派、每日挑战与存读档的单元测试
+    ├── engine.test.ts      # 覆盖物理、防卡死、肉鸽流派、每日挑战与存读档的单元测试
+    └── i18n.test.ts        # 覆盖语言自动检测、三语字典完整性与旧版存档兼容的单元测试
 ```
 
 ---

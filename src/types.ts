@@ -1,5 +1,10 @@
 // Prism Ricochet - Strict TypeScript Domain Types
 
+import type { I18nKey, I18nParams } from './i18n.ts'
+
+export type Locale = 'zh' | 'en' | 'ja'
+export type LocalePref = 'auto' | Locale
+
 export type BrickType = 'square' | 'triangle' | 'hex' | 'diamond' | 'orb' | 'relic_core'
 export type TriOrientation = 'tl' | 'tr' | 'bl' | 'br'
 export type GameMode = 'endless' | 'daily'
@@ -25,19 +30,17 @@ export interface CellRect {
 
 export interface ArchetypeMeta {
   id: ArchetypeId
-  name: string
-  en: string
+  nameKey: I18nKey
   color: string
 }
 
 export interface PrismCoreDef {
   id: PrismCoreId
-  name: string
-  en: string
+  nameKey: I18nKey
+  taglineKey: I18nKey
+  descriptionKey: I18nKey
   archetype: ArchetypeId
   color: string
-  tagline: string
-  description: string
   startingBalls: number
   startingDamage: number
   startingShields: number
@@ -46,12 +49,12 @@ export interface PrismCoreDef {
 
 export interface UpgradeDef {
   id: string
-  name: string
+  nameKey: I18nKey
+  summaryKey: I18nKey
   archetype: ArchetypeId
   maxStacks: number
   weight: number
   icon: string
-  summary: string
 }
 
 export interface BuildStats {
@@ -144,6 +147,8 @@ export interface FloatingText {
   y: number
   vy: number
   text: string
+  textKey?: I18nKey
+  textParams?: I18nParams
   color: string
   scale: number
   life: number
@@ -273,6 +278,7 @@ export interface UserPrefs {
   muted: boolean
   lastCoreId: PrismCoreId
   lastMode: GameMode
+  locale: LocalePref
 }
 
 export interface StorageBackend {

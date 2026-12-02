@@ -16,9 +16,18 @@ import {
   step,
   updateAimFromPointer
 } from './engine.ts'
+import {
+  getHtmlLang,
+  getLocale,
+  getLocalePref,
+  hasKey,
+  isLocalePref,
+  setLocalePref,
+  t
+} from './i18n.ts'
 import { createRenderer } from './renderer.ts'
 import { createStorageAdapter } from './storage.ts'
-import type { GameMode, GameState, ModeRecord, PrismCoreId } from './types.ts'
+import type { GameMode, GameState, Locale, LocalePref, ModeRecord, PrismCoreId } from './types.ts'
 import {
   CORE_BY_ID,
   PRISM_CORES,
@@ -37,6 +46,9 @@ declare global {
     __PRISM_RICOCHET__?: {
       getState: () => GameState
       triggerTestUpgrade: () => void
+      getLocale: () => Locale
+      getLocalePref: () => LocalePref
+      setLocalePref: (pref: LocalePref) => Locale
     }
   }
 }
@@ -49,6 +61,7 @@ function requireEl<T extends HTMLElement>(id: string): T {
 
 const storage = createStorageAdapter()
 const prefs = storage.loadPrefs()
+setLocalePref(prefs.locale)
 const audio = createAudioEngine({ initialMuted: prefs.muted })
 
 // DOM elements
@@ -77,6 +90,7 @@ const btnMenu = requireEl<HTMLButtonElement>('btn-menu')
 
 const overlayMenu = requireEl<HTMLElement>('overlay-menu')
 const btnCloseMenu = requireEl<HTMLButtonElement>('btn-close-menu')
+const langSwitchEl = requireEl<HTMLElement>('lang-switch')
 const resumeBox = requireEl<HTMLElement>('resume-box')
 const resumeInfo = requireEl<HTMLElement>('resume-info')
 const resumeScore = requireEl<HTMLElement>('resume-score')
@@ -118,6 +132,7 @@ let gameState: GameState = createInitialState({ mode: selectedMode, coreId: sele
 let hasActiveRun = false
 let activePointerId: number | null = null
 let lastSavedSignature = ''
+let lastGameOverSummary: { isNewRecord: boolean; finalBest: ModeRecord } | null = null
 
 function persistCurrentRun(): void {
   if (!hasActiveRun) return
@@ -147,10 +162,57 @@ function getCurrentBestForState(state: GameState): ModeRecord {
   return rec.endless
 }
 
+function syncStaticTranslations(): void {
+  document.documentElement.lang = getHtmlLang()
+  document.documentElement.dataset.i18nManaged = 'true'
+  document.title = t('app.pageTitle')
+
+  const textNodes = document.querySelectorAll<HTMLElement>('[data-i18n]')
+  for (const el of textNodes) {
+    const key = el.dataset.i18n
+    if (key && hasKey(key)) {
+      el.textContent = t(key)
+    }
+  }
+
+  const titleNodes = document.querySelectorAll<HTMLElement>('[data-i18n-title]')
+  for (const el of titleNodes) {
+    const key = el.dataset.i18nTitle
+    if (key && hasKey(key)) {
+      el.title = t(key)
+    }
+  }
+
+  const ariaNodes = document.querySelectorAll<HTMLElement>('[data-i18n-aria-label]')
+  for (const el of ariaNodes) {
+    const key = el.dataset.i18nAriaLabel
+    if (key && hasKey(key)) {
+      el.setAttribute('aria-label', t(key))
+    }
+  }
+}
+
+function syncLocaleSwitcher(): void {
+  const pref = getLocalePref()
+  const active = getLocale()
+  const activeLabel = active === 'zh' ? t('lang.zh') : active === 'ja' ? t('lang.ja') : t('lang.en')
+
+  const buttons = langSwitchEl.querySelectorAll<HTMLButtonElement>('[data-locale-pref]')
+  for (const btn of buttons) {
+    const btnPref = btn.dataset.localePref
+    const isSelected = btnPref === pref
+    btn.classList.toggle('selected', isSelected)
+    btn.setAttribute('aria-pressed', String(isSelected))
+    if (btnPref === 'auto') {
+      btn.title = t('lang.autoTitle', { lang: activeLabel })
+    }
+  }
+}
+
 function syncMuteUI(): void {
   const muted = audio.isMuted()
   muteIcon.textContent = muted ? '✕' : '♪'
-  muteLabel.textContent = muted ? '已静音' : '音效'
+  muteLabel.textContent = muted ? t('controls.soundMuted') : t('controls.soundOn')
   btnMute.classList.toggle('active', !muted)
 }
 
@@ -158,8 +220,8 @@ function syncHUD(): void {
   const core = CORE_BY_ID[gameState.coreId] ?? PRISM_CORES[0]
   const isDaily = gameState.mode === GAME_MODES.DAILY
   hudModeBadge.textContent = isDaily
-    ? `每日 ${gameState.dailyKey ?? getDailyDateKey()}`
-    : '无尽模式'
+    ? t('hud.modeDaily', { date: gameState.dailyKey ?? getDailyDateKey() })
+    : t('mode.endless')
   hudModeBadge.classList.toggle('daily', isDaily)
 
   hudWave.textContent = String(gameState.wave)
@@ -170,16 +232,16 @@ function syncHUD(): void {
       ? `${gameState.ballsToLaunch + gameState.balls.filter((b) => b.isMain).length}/${gameState.ballCount}`
       : String(gameState.ballCount)
 
-  hudCore.textContent = core.name
-  hudDmg.textContent = `伤害 ${gameState.baseDamage}`
-  hudShield.textContent = `护盾 ${gameState.shields}`
+  hudCore.textContent = t(core.nameKey)
+  hudDmg.textContent = t('hud.damage', { value: gameState.baseDamage })
+  hudShield.textContent = t('hud.shield', { value: gameState.shields })
 
   const danger = hasDangerWarning(gameState)
   hudDanger.hidden = !danger
 
   const best = getCurrentBestForState(gameState)
   const displayBestWave = Math.max(best.bestWave, gameState.wave)
-  hudBest.textContent = `最高 W${displayBestWave}`
+  hudBest.textContent = t('hud.bestWave', { wave: displayBestWave })
 
   speedLabel.textContent = `${gameState.speedMultiplier}x`
   btnSpeed.classList.toggle('active', gameState.speedMultiplier > 1)
@@ -198,7 +260,7 @@ function renderRelicChips(container: HTMLElement, relics: Record<string, number>
   if (entries.length === 0) {
     const empty = document.createElement('span')
     empty.className = 'modal-subtitle'
-    empty.textContent = '尚未获得强化模组（每 3 波或击碎金色棱镜核心触发三选一）'
+    empty.textContent = t('relics.empty')
     container.appendChild(empty)
     return
   }
@@ -209,7 +271,11 @@ function renderRelicChips(container: HTMLElement, relics: Record<string, number>
     const chip = document.createElement('span')
     chip.className = 'relic-chip'
     chip.style.setProperty('--arch-color', arch.color)
-    chip.innerHTML = `${def.name} <em>Lv.${count}</em>`
+    const nameText = document.createTextNode(`${t(def.nameKey)} `)
+    const levelEl = document.createElement('em')
+    levelEl.textContent = t('relics.level', { count })
+    chip.appendChild(nameText)
+    chip.appendChild(levelEl)
     container.appendChild(chip)
   }
 }
@@ -224,10 +290,10 @@ function renderCoreSelector(): void {
     btn.dataset.coreId = core.id
     btn.innerHTML = `
       <div class="core-card-head">
-        <span class="core-name"><span class="core-dot"></span>${core.name}</span>
-        <span class="core-tag">${core.tagline}</span>
+        <span class="core-name"><span class="core-dot"></span>${t(core.nameKey)}</span>
+        <span class="core-tag">${t(core.taglineKey)}</span>
       </div>
-      <div class="core-desc">${core.description}</div>
+      <div class="core-desc">${t(core.descriptionKey)}</div>
     `
     btn.addEventListener('click', () => {
       audio.unlock()
@@ -239,31 +305,42 @@ function renderCoreSelector(): void {
   }
 }
 
-function openMenuOverlay(): void {
+function syncMenuDynamicContent(): void {
   const saved = storage.loadRun()
   const rec = storage.loadRecords()
   const todayKey = getDailyDateKey()
   const todayRec = rec.daily[todayKey]
 
-  recEndless.textContent = `最高 W${rec.endless.bestWave} · ${rec.endless.bestScore}`
-  recDaily.textContent = todayRec ? `${todayKey} · W${todayRec.bestWave}` : `${todayKey} 固定种子`
+  recEndless.textContent = t('menu.recEndless', {
+    wave: rec.endless.bestWave,
+    score: rec.endless.bestScore
+  })
+  recDaily.textContent = todayRec
+    ? t('menu.recDailyPlayed', { date: todayKey, wave: todayRec.bestWave })
+    : t('menu.recDailySeed', { date: todayKey })
 
   modeEndlessBtn.classList.toggle('selected', selectedMode === GAME_MODES.ENDLESS)
   modeDailyBtn.classList.toggle('selected', selectedMode === GAME_MODES.DAILY)
 
   if (saved && saved.snapshot.phase !== STATES.GAMEOVER) {
     const s = saved.snapshot
-    const coreName = CORE_BY_ID[s.coreId]?.name ?? '散射核心'
-    const modeName = s.mode === GAME_MODES.DAILY ? '每日挑战' : '无尽模式'
+    const coreDef = CORE_BY_ID[s.coreId] ?? PRISM_CORES[0]
+    const coreName = t(coreDef.nameKey)
+    const modeName = s.mode === GAME_MODES.DAILY ? t('mode.daily') : t('mode.endless')
     resumeBox.hidden = false
-    resumeInfo.textContent = `${modeName} · ${coreName} · W${s.wave}`
-    resumeScore.textContent = `${s.score} 分`
+    resumeInfo.textContent = t('menu.resumeInfo', { mode: modeName, core: coreName, wave: s.wave })
+    resumeScore.textContent = t('menu.resumeScore', { score: s.score })
   } else {
     resumeBox.hidden = true
   }
 
   btnCloseMenu.hidden = !hasActiveRun || gameState.phase === STATES.GAMEOVER
+  syncLocaleSwitcher()
   renderCoreSelector()
+}
+
+function openMenuOverlay(): void {
+  syncMenuDynamicContent()
   overlayMenu.classList.remove('hidden')
 }
 
@@ -271,12 +348,12 @@ function closeMenuOverlay(): void {
   overlayMenu.classList.add('hidden')
 }
 
-function openUpgradeModal(): void {
+function renderUpgradeModalContent(): void {
   const isRelic = gameState.upgradeReason === 'relic_core'
   upgradeTitle.textContent = isRelic
-    ? '金色棱镜核心 · 额外强化'
-    : `波次 ${gameState.wave - 1} 突破 · 三选一`
-  upgradeSubtitle.textContent = '选择 1 项光学模组构筑流派（点击或按 1 / 2 / 3）'
+    ? t('upgrade.titleRelic')
+    : t('upgrade.titleWave', { wave: Math.max(1, gameState.wave - 1) })
+  upgradeSubtitle.textContent = t('upgrade.subtitle')
   upgradeListEl.innerHTML = ''
 
   gameState.upgradeChoices.forEach((upgradeId, idx) => {
@@ -293,14 +370,14 @@ function openUpgradeModal(): void {
       <div class="upgrade-head">
         <span class="upgrade-name-wrap">
           <span class="upgrade-key">${idx + 1}</span>
-          <span class="upgrade-name">${def.name}</span>
+          <span class="upgrade-name">${t(def.nameKey)}</span>
         </span>
         <span class="upgrade-pills">
-          <span class="arch-pill">${arch.name}</span>
-          <span class="stack-pill">Lv.${owned}→${owned + 1}</span>
+          <span class="arch-pill">${t(arch.nameKey)}</span>
+          <span class="stack-pill">${t('upgrade.stackDelta', { from: owned, to: owned + 1 })}</span>
         </span>
       </div>
-      <div class="upgrade-desc">${def.summary}</div>
+      <div class="upgrade-desc">${t(def.summaryKey)}</div>
     `
     btn.addEventListener('click', () => {
       audio.unlock()
@@ -308,7 +385,10 @@ function openUpgradeModal(): void {
     })
     upgradeListEl.appendChild(btn)
   })
+}
 
+function openUpgradeModal(): void {
+  renderUpgradeModalContent()
   overlayUpgrade.classList.remove('hidden')
 }
 
@@ -327,18 +407,47 @@ function pickUpgradeById(upgradeId: string): void {
   }
 }
 
-function openBuildDrawer(): void {
+function renderBuildDrawerContent(): void {
   const core = CORE_BY_ID[gameState.coreId] ?? PRISM_CORES[0]
   const stats = computeBuildStats(gameState)
-  buildCoreSummary.textContent = `${core.name}（${core.tagline}）`
+  buildCoreSummary.textContent = t('build.coreSummary', {
+    core: t(core.nameKey),
+    tagline: t(core.taglineKey)
+  })
   buildStatsGrid.innerHTML = `
-    <div class="summary-box"><span>光子数量</span><strong>${gameState.ballCount} 颗</strong></div>
-    <div class="summary-box"><span>基础伤害</span><strong>${stats.baseDamage}</strong></div>
-    <div class="summary-box"><span>暴击概率</span><strong>${Math.round(stats.critChance * 100)}%</strong></div>
-    <div class="summary-box"><span>底部护盾</span><strong>${gameState.shields} / 3</strong></div>
+    <div class="summary-box"><span>${t('build.statPhotons')}</span><strong>${t('build.photonCount', { count: gameState.ballCount })}</strong></div>
+    <div class="summary-box"><span>${t('build.statDamage')}</span><strong>${stats.baseDamage}</strong></div>
+    <div class="summary-box"><span>${t('build.statCrit')}</span><strong>${Math.round(stats.critChance * 100)}%</strong></div>
+    <div class="summary-box"><span>${t('build.statShields')}</span><strong>${gameState.shields} / 3</strong></div>
   `
   renderRelicChips(buildRelicList, gameState.relics)
+}
+
+function openBuildDrawer(): void {
+  renderBuildDrawerContent()
   overlayBuild.classList.remove('hidden')
+}
+
+function renderGameOverContent(): void {
+  const summary = lastGameOverSummary
+  if (!summary) return
+  const core = CORE_BY_ID[gameState.coreId] ?? PRISM_CORES[0]
+  gameoverModeDesc.textContent =
+    gameState.mode === GAME_MODES.DAILY
+      ? t('gameover.modeDaily', {
+          date: gameState.dailyKey ?? getDailyDateKey(),
+          core: t(core.nameKey)
+        })
+      : t('gameover.modeEndless', { core: t(core.nameKey) })
+  gameoverRecordBadge.hidden = !summary.isNewRecord
+  goWave.textContent = t('gameover.waveValue', { wave: gameState.wave })
+  goScore.textContent = String(gameState.score)
+  goCombo.textContent = t('gameover.comboValue', { combo: gameState.maxCombo })
+  goBest.textContent = t('gameover.bestValue', {
+    wave: summary.finalBest.bestWave,
+    score: summary.finalBest.bestScore
+  })
+  renderRelicChips(goRelicList, gameState.relics)
 }
 
 function openGameOverModal(): void {
@@ -366,17 +475,33 @@ function openGameOverModal(): void {
         })
       : updatedRec.endless
 
-  const core = CORE_BY_ID[gameState.coreId] ?? PRISM_CORES[0]
-  gameoverModeDesc.textContent = `${
-    gameState.mode === GAME_MODES.DAILY ? `每日挑战 ${gameState.dailyKey}` : '无尽模式'
-  } · ${core.name}`
-  gameoverRecordBadge.hidden = !isNewRecord
-  goWave.textContent = `Wave ${gameState.wave}`
-  goScore.textContent = String(gameState.score)
-  goCombo.textContent = `${gameState.maxCombo} 连击`
-  goBest.textContent = `W${finalBest.bestWave} · ${finalBest.bestScore}`
-  renderRelicChips(goRelicList, gameState.relics)
+  lastGameOverSummary = { isNewRecord, finalBest }
+  renderGameOverContent()
   overlayGameover.classList.remove('hidden')
+}
+
+function applyTranslations(): void {
+  syncStaticTranslations()
+  syncLocaleSwitcher()
+  syncMuteUI()
+  syncHUD()
+  syncMenuDynamicContent()
+  if (!overlayUpgrade.classList.contains('hidden')) {
+    renderUpgradeModalContent()
+  }
+  if (!overlayBuild.classList.contains('hidden')) {
+    renderBuildDrawerContent()
+  }
+  if (!overlayGameover.classList.contains('hidden')) {
+    renderGameOverContent()
+  }
+}
+
+function selectLocalePref(pref: LocalePref): Locale {
+  const nextLocale = setLocalePref(pref)
+  storage.savePrefs({ locale: getLocalePref() })
+  applyTranslations()
+  return nextLocale
 }
 
 function startNewRun(mode: GameMode, coreId: PrismCoreId): void {
@@ -387,6 +512,7 @@ function startNewRun(mode: GameMode, coreId: PrismCoreId): void {
   gameState = createInitialState({ mode, coreId })
   hasActiveRun = true
   lastSavedSignature = ''
+  lastGameOverSummary = null
   persistCurrentRun()
 
   overlayMenu.classList.add('hidden')
@@ -410,6 +536,7 @@ function resumeSavedRun(): void {
   selectedCoreId = gameState.coreId
   hasActiveRun = true
   lastSavedSignature = ''
+  lastGameOverSummary = null
 
   overlayMenu.classList.add('hidden')
   overlayGameover.classList.add('hidden')
@@ -422,6 +549,15 @@ function resumeSavedRun(): void {
 }
 
 // --- Event Wiring ---
+
+langSwitchEl.addEventListener('click', (e: MouseEvent) => {
+  const target = (e.target as HTMLElement | null)?.closest<HTMLButtonElement>('[data-locale-pref]')
+  if (!target) return
+  const rawPref = target.dataset.localePref
+  if (!isLocalePref(rawPref)) return
+  audio.unlock()
+  selectLocalePref(rawPref)
+})
 
 modeEndlessBtn.addEventListener('click', () => {
   audio.unlock()
@@ -675,11 +811,13 @@ window.__PRISM_RICOCHET__ = {
   triggerTestUpgrade: () => {
     gameState.pendingBonusUpgrade += 1
     if (gameState.phase === STATES.FIRING) recallBalls(gameState)
-  }
+  },
+  getLocale,
+  getLocalePref,
+  setLocalePref: selectLocalePref
 }
 
-syncMuteUI()
+applyTranslations()
 fitCanvas()
-syncHUD()
 openMenuOverlay()
 requestAnimationFrame(frame)

@@ -12,6 +12,7 @@ import {
   cellRect
 } from './constants.ts'
 import { computeAimPreview, getBrickPolygon, hasDangerWarning } from './engine.ts'
+import { t } from './i18n.ts'
 import type { Brick, GameState, Vec2 } from './types.ts'
 import { CORE_BY_ID } from './upgrades.ts'
 
@@ -454,7 +455,8 @@ export function createRenderer(canvas: HTMLCanvasElement): CanvasRenderer {
       ctx.fillStyle = 'rgba(148, 163, 184, 0.9)'
       ctx.font = '600 11px system-ui, sans-serif'
       ctx.textAlign = 'center'
-      ctx.fillText('松手取消发射', state.launchX, LAUNCH_Y - 26)
+      const cancelX = Math.max(72, Math.min(BOARD_W - 72, state.launchX))
+      ctx.fillText(t('canvas.cancelAim'), cancelX, LAUNCH_Y - 26, BOARD_W - 24)
       ctx.restore()
     }
 
@@ -523,13 +525,15 @@ export function createRenderer(canvas: HTMLCanvasElement): CanvasRenderer {
     // 8. Floating Combat Text
     for (const ft of state.effects.floatingTexts) {
       const alpha = Math.max(0, ft.life / ft.maxLife)
+      const label = ft.textKey ? t(ft.textKey, ft.textParams) : ft.text
+      const safeX = Math.max(46, Math.min(BOARD_W - 46, ft.x))
       ctx.save()
       ctx.globalAlpha = alpha
       ctx.fillStyle = ft.color
-      ctx.font = `700 ${Math.round(12 * ft.scale)}px ui-monospace, SFMono-Regular, monospace`
+      ctx.font = `700 ${Math.round(12 * ft.scale)}px ui-monospace, SFMono-Regular, system-ui, sans-serif`
       ctx.textAlign = 'center'
       ctx.textBaseline = 'middle'
-      ctx.fillText(ft.text, ft.x, ft.y)
+      ctx.fillText(label, safeX, ft.y, BOARD_W - 20)
       ctx.restore()
     }
 
@@ -552,7 +556,7 @@ export function createRenderer(canvas: HTMLCanvasElement): CanvasRenderer {
       ctx.fillStyle = `rgba(226, 232, 240, ${0.55 + 0.35 * Math.sin(timeSec * 3.2)})`
       ctx.font = '600 12px system-ui, -apple-system, sans-serif'
       ctx.textAlign = 'center'
-      ctx.fillText('按住拖拽瞄准 · 松手发射光子', BOARD_W * 0.5, LAUNCH_Y - 46)
+      ctx.fillText(t('canvas.aimHint'), BOARD_W * 0.5, LAUNCH_Y - 46, BOARD_W - 24)
       ctx.restore()
     }
 

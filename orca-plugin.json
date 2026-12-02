@@ -4,7 +4,25 @@
   "name": "Prism Ricochet",
   "version": "1.0.0",
   "description": "Original optical physics roguelite ricochet game for the Orca sidebar. Aim glowing photons through geometric prisms, build synergies, and pause anytime.",
+  "author": {
+    "name": "aOrz",
+    "url": "https://github.com/aOrz"
+  },
+  "repository": "https://github.com/aOrz/orca-prism-ricochet",
+  "homepage": "https://github.com/aOrz/orca-prism-ricochet",
   "license": "MIT",
+  "icon": "assets/icon.png",
+  "cover": {
+    "path": "assets/cover.png",
+    "alt": "Prism Ricochet optical physics roguelite sidebar game for Orca"
+  },
+  "screenshots": [
+    {
+      "path": "assets/screenshot-gameplay.png",
+      "alt": "Prism Ricochet running in the Orca sidebar with starter cores and live photon ricochet gameplay",
+      "caption": "3 starter prism cores, daily & endless modes, and turn-based optical ricochet gameplay"
+    }
+  ],
   "engines": {
     "orca": ">=1.4.274"
   },

@@ -3,6 +3,10 @@
 > 100% 原创 TypeScript 开发的 **Orca 竖屏侧边栏光学肉鸽弹射小游戏插件**  
 > 最低权限 `sandboxed-ui` · 零额外能力申请（`capabilities: []`）· 零外部网络/CDN/字体/美术依赖
 
+![Prism Ricochet Cover](assets/cover.png)
+
+![Prism Ricochet Gameplay](assets/screenshot-gameplay.png)
+
 ---
 
 ## 核心玩法亮点

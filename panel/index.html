@@ -1,0 +1,210 @@
+<!doctype html>
+<html lang="zh-CN">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>棱镜弹射 · Prism Ricochet</title>
+    <link rel="stylesheet" href="./styles.css" />
+  </head>
+  <body>
+    <div class="app-shell">
+      <!-- Top HUD -->
+      <header class="hud">
+        <div class="hud-row">
+          <div class="brand-pill">
+            <svg class="brand-icon" viewBox="0 0 24 24" fill="none" aria-hidden="true">
+              <path
+                d="M12 3L2.5 19.5h19L12 3z"
+                stroke="#38bdf8"
+                stroke-width="2"
+                stroke-linejoin="round"
+              />
+              <path
+                d="M12 9L8 16h8l-4-7z"
+                fill="rgba(56,189,248,0.28)"
+                stroke="#f472b6"
+                stroke-width="1.5"
+                stroke-linejoin="round"
+              />
+            </svg>
+            <span class="brand-title">棱镜弹射</span>
+          </div>
+          <span id="hud-mode-badge" class="mode-badge">无尽模式</span>
+        </div>
+
+        <div class="hud-stats">
+          <div class="stat-chip">
+            <span class="stat-label">波次</span>
+            <span id="hud-wave" class="stat-value wave">1</span>
+          </div>
+          <div class="stat-chip">
+            <span class="stat-label">分数</span>
+            <span id="hud-score" class="stat-value score">0</span>
+          </div>
+          <div class="stat-chip">
+            <span class="stat-label">连击</span>
+            <span id="hud-combo" class="stat-value combo">0</span>
+          </div>
+          <div class="stat-chip">
+            <span class="stat-label">光子</span>
+            <span id="hud-balls" class="stat-value volley">9</span>
+          </div>
+        </div>
+
+        <div class="hud-subbar">
+          <div class="hud-sub-group">
+            <span id="hud-core" class="sub-pill">散射核心</span>
+            <span id="hud-dmg" class="sub-pill">伤害 1</span>
+            <span id="hud-shield" class="sub-pill shield">护盾 0</span>
+          </div>
+          <span id="hud-danger" class="sub-pill danger" hidden>⚠ 危急</span>
+          <span id="hud-best" class="sub-pill">最高 W0</span>
+        </div>
+      </header>
+
+      <!-- Responsive Optical Canvas Stage -->
+      <main id="stage-wrap" class="stage-wrap">
+        <canvas id="game-canvas" width="360" height="516" aria-label="棱镜弹射游戏画布"></canvas>
+      </main>
+
+      <!-- Quick Controls Bar -->
+      <footer class="controls-bar">
+        <button id="btn-speed" class="ctrl-btn" type="button" title="切换弹射倍速 (Space)">
+          <span id="speed-label" class="ctrl-btn-top">1x</span>
+          <span class="ctrl-btn-sub">倍速</span>
+        </button>
+        <button id="btn-recall" class="ctrl-btn" type="button" disabled title="召回全部光子 (R)">
+          <span class="ctrl-btn-top">⇣</span>
+          <span class="ctrl-btn-sub">召回</span>
+        </button>
+        <button id="btn-build" class="ctrl-btn" type="button" title="查看已选遗物与构筑 (B)">
+          <span class="ctrl-btn-top">❖</span>
+          <span class="ctrl-btn-sub">构筑</span>
+          <span id="relic-badge" class="badge-count">1</span>
+        </button>
+        <button id="btn-mute" class="ctrl-btn" type="button" title="开启/静音音效 (M)">
+          <span id="mute-icon" class="ctrl-btn-top">♪</span>
+          <span id="mute-label" class="ctrl-btn-sub">音效</span>
+        </button>
+        <button id="btn-menu" class="ctrl-btn" type="button" title="打开主菜单 / 新对局">
+          <span class="ctrl-btn-top">☰</span>
+          <span class="ctrl-btn-sub">菜单</span>
+        </button>
+      </footer>
+
+      <!-- Start / Core Selection Overlay -->
+      <div id="overlay-menu" class="overlay">
+        <div class="modal-card">
+          <div class="modal-header">
+            <div>
+              <h1 class="modal-title">棱镜弹射 · Prism Ricochet</h1>
+              <p class="modal-subtitle">纯回合光学肉鸽 · 随时切回写代码零惩罚</p>
+            </div>
+            <button id="btn-close-menu" class="icon-close-btn" type="button" hidden aria-label="返回当前对局">
+              ×
+            </button>
+          </div>
+
+          <div id="resume-box" class="resume-banner" hidden>
+            <div class="resume-meta">
+              <span id="resume-info">上次对局 · 波次 1</span>
+              <span id="resume-score">0 分</span>
+            </div>
+            <button id="btn-resume" class="primary-btn" type="button">继续上次对局</button>
+          </div>
+
+          <div class="mode-switch" role="radiogroup" aria-label="选择游戏模式">
+            <button id="mode-endless" class="mode-btn selected" type="button" data-mode="endless">
+              <span>无尽模式</span>
+              <small id="rec-endless">最高 W0 · 0</small>
+            </button>
+            <button id="mode-daily" class="mode-btn" type="button" data-mode="daily">
+              <span>每日挑战</span>
+              <small id="rec-daily">今日固定种子</small>
+            </button>
+          </div>
+
+          <div id="core-list" class="core-list"></div>
+
+          <button id="btn-start-new" class="primary-btn" type="button">开始新对局</button>
+        </div>
+      </div>
+
+      <!-- Roguelike 3-Pick Upgrade Modal -->
+      <div id="overlay-upgrade" class="overlay hidden">
+        <div class="modal-card">
+          <div class="modal-header">
+            <div>
+              <h2 id="upgrade-title" class="modal-title">棱镜强化 · 三选一</h2>
+              <p id="upgrade-subtitle" class="modal-subtitle">选择一项光学模组强化你的流派（快捷键 1 / 2 / 3）</p>
+            </div>
+          </div>
+          <div id="upgrade-list" class="upgrade-list"></div>
+        </div>
+      </div>
+
+      <!-- Build / Relics Drawer Modal -->
+      <div id="overlay-build" class="overlay hidden">
+        <div class="modal-card">
+          <div class="modal-header">
+            <div>
+              <h2 class="modal-title">当前光学构筑</h2>
+              <p id="build-core-summary" class="modal-subtitle">核心与已激活强化模组</p>
+            </div>
+            <button id="btn-close-build" class="icon-close-btn" type="button" aria-label="关闭">×</button>
+          </div>
+          <div id="build-stats-grid" class="summary-grid"></div>
+          <div id="build-relic-list" class="relic-chips"></div>
+          <div class="shortcuts-hint">
+            <strong>操作与快捷键：</strong><br />
+            拖拽瞄准，拉回底部取消；<strong>Space</strong> 切换 1x/2x/4x；<strong>R</strong> 一键召回；<strong>M</strong> 静音；<strong>1/2/3</strong> 快速选择强化。
+          </div>
+        </div>
+      </div>
+
+      <!-- Game Over Summary Modal -->
+      <div id="overlay-gameover" class="overlay hidden">
+        <div class="modal-card">
+          <div class="modal-header">
+            <div>
+              <h2 class="modal-title">光学阵列过载</h2>
+              <p id="gameover-mode-desc" class="modal-subtitle">本局结算报告</p>
+            </div>
+            <span id="gameover-record-badge" class="new-record-badge" hidden>新纪录!</span>
+          </div>
+
+          <div class="summary-grid">
+            <div class="summary-box">
+              <span>抵达波次</span>
+              <strong id="go-wave">1</strong>
+            </div>
+            <div class="summary-box">
+              <span>本局总分</span>
+              <strong id="go-score">0</strong>
+            </div>
+            <div class="summary-box">
+              <span>最高连击</span>
+              <strong id="go-combo">0</strong>
+            </div>
+            <div class="summary-box">
+              <span>历史最高</span>
+              <strong id="go-best">W1 · 0</strong>
+            </div>
+          </div>
+
+          <div>
+            <p class="modal-subtitle" style="margin-bottom: 5px">本局构筑遗物</p>
+            <div id="go-relic-list" class="relic-chips"></div>
+          </div>
+
+          <div class="btn-row">
+            <button id="btn-retry" class="primary-btn" type="button">原核心再来一局</button>
+            <button id="btn-go-menu" class="secondary-btn" type="button">切换模式/核心</button>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <script type="module" src="./main.js"></script>
+  </body>
+</html>

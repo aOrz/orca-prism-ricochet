@@ -1,0 +1,359 @@
+// Prism Ricochet - Starter Prism Cores & Roguelike Upgrade Catalog
+
+import { ARCHETYPES } from './constants.ts'
+import type {
+  ArchetypeId,
+  ArchetypeMeta,
+  BuildStats,
+  GameState,
+  PrismCoreDef,
+  PrismCoreId,
+  UpgradeDef
+} from './types.ts'
+
+export const PRISM_CORES: readonly PrismCoreDef[] = [
+  {
+    id: 'scatter',
+    name: '散射核心',
+    en: 'Scatter Core',
+    archetype: 'split',
+    color: '#38bdf8',
+    tagline: '高弹幕 · 分光连击',
+    description: '初始 +4 颗光子球（共 9 颗），自带 1 层「回响光子」：每 14 连击折射出额外子光子。',
+    startingBalls: 9,
+    startingDamage: 1,
+    startingShields: 0,
+    startingRelics: { cascade_echo: 1 }
+  },
+  {
+    id: 'beam',
+    name: '聚光核心',
+    en: 'Beam Core',
+    archetype: 'laser',
+    color: '#f472b6',
+    tagline: '激光穿透 · 整行扫射',
+    description: '初始基础伤害 +1，自带 1 层「首球聚光」：每回合首颗光子首次命中触发横向贯穿激光。',
+    startingBalls: 5,
+    startingDamage: 2,
+    startingShields: 0,
+    startingRelics: { first_laser: 1 }
+  },
+  {
+    id: 'nova',
+    name: '超新星核心',
+    en: 'Nova Core',
+    archetype: 'blast',
+    color: '#fb923c',
+    tagline: '连锁爆破 · 护盾容错',
+    description: '自带 1 层「超新星爆裂」与 1 层底部护盾：击碎砖块触发周围脉冲溅射。',
+    startingBalls: 6,
+    startingDamage: 1,
+    startingShields: 1,
+    startingRelics: { nova_shatter: 1 }
+  }
+]
+
+export const UPGRADE_CATALOG: readonly UpgradeDef[] = [
+  // --- SPLIT ARCHETYPE ---
+  {
+    id: 'prism_split',
+    name: '分光折射',
+    archetype: 'split',
+    maxStacks: 4,
+    weight: 10,
+    icon: 'split',
+    summary: '命中 18% (+10%/层) 概率折射出 1 颗临时子光子（存在 4 次弹射）'
+  },
+  {
+    id: 'diamond_amplify',
+    name: '菱镜共振',
+    archetype: 'split',
+    maxStacks: 3,
+    weight: 8,
+    icon: 'diamond',
+    summary: '命中菱形棱镜额外折射 +1 (+1/层) 颗子光子，且子光子伤害 +35%'
+  },
+  {
+    id: 'cascade_echo',
+    name: '回响光子',
+    archetype: 'split',
+    maxStacks: 3,
+    weight: 9,
+    icon: 'echo',
+    summary: '每累计 14 次连击（每层 -3 次），从撞击点分裂出额外追踪子光子'
+  },
+
+  // --- LASER ARCHETYPE ---
+  {
+    id: 'first_laser',
+    name: '首球聚光',
+    archetype: 'laser',
+    maxStacks: 3,
+    weight: 10,
+    icon: 'hlaser',
+    summary: '每回合前 1 (+1/层) 颗光子首次命中砖块时，激发横向穿透激光扫射整行'
+  },
+  {
+    id: 'vertical_pulse',
+    name: '纵贯光束',
+    archetype: 'laser',
+    maxStacks: 3,
+    weight: 9,
+    icon: 'vlaser',
+    summary: '每累计 11 次命中（每层 -2 次），向命中列发射纵向穿透激光'
+  },
+  {
+    id: 'laser_overcharge',
+    name: '激光过载',
+    archetype: 'laser',
+    maxStacks: 4,
+    weight: 8,
+    icon: 'charge',
+    summary: '所有激光伤害 +65%/层，并对命中的砖块施加易伤（承受伤害 +25%）'
+  },
+
+  // --- BLAST / BURN ARCHETYPE ---
+  {
+    id: 'nova_shatter',
+    name: '超新星爆裂',
+    archetype: 'blast',
+    maxStacks: 4,
+    weight: 10,
+    icon: 'nova',
+    summary: '击碎砖块触发周围 3×3 能量冲击波，造成 3×基础伤害 (+2×/层) 溅射'
+  },
+  {
+    id: 'thermal_burn',
+    name: '灼热余辉',
+    archetype: 'blast',
+    maxStacks: 4,
+    weight: 9,
+    icon: 'burn',
+    summary: '命中施加灼烧：每回合结束时灼烧砖块自动扣除 2×基础伤害 (+1.5×/层)'
+  },
+  {
+    id: 'chain_detonate',
+    name: '链式殉爆',
+    archetype: 'blast',
+    maxStacks: 3,
+    weight: 7,
+    icon: 'chain',
+    summary: '灼烧中的砖块被击碎时，向相邻格传播灼烧并追加范围脉冲'
+  },
+
+  // --- FROST / CONTROL ARCHETYPE ---
+  {
+    id: 'cryo_prism',
+    name: '绝对零度',
+    archetype: 'frost',
+    maxStacks: 4,
+    weight: 10,
+    icon: 'frost',
+    summary: '命中 24% (+12%/层) 概率冻结砖块，冻结砖块本回合结束时不会下落'
+  },
+  {
+    id: 'brittle_shatter',
+    name: '脆冰裂解',
+    archetype: 'frost',
+    maxStacks: 3,
+    weight: 8,
+    icon: 'brittle',
+    summary: '对冻结中的砖块造成 +60% (+45%/层) 额外伤害，并在暴击时传播冻结'
+  },
+  {
+    id: 'gravity_well',
+    name: '重力停滞场',
+    archetype: 'frost',
+    maxStacks: 2,
+    weight: 7,
+    icon: 'gravity',
+    summary: '每 3 回合（2 层为每 2 回合），自动冻结最底部的 2 行危险砖块'
+  },
+
+  // --- BALLISTICS / SURVIVAL ---
+  {
+    id: 'photon_pack',
+    name: '光子扩容',
+    archetype: 'ballistics',
+    maxStacks: 6,
+    weight: 11,
+    icon: 'balls',
+    summary: '永久增加 +3 颗发射光子球，火力更密集'
+  },
+  {
+    id: 'high_energy',
+    name: '高能聚焦',
+    archetype: 'ballistics',
+    maxStacks: 6,
+    weight: 11,
+    icon: 'power',
+    summary: '所有光子基础伤害永久 +1，暴击与技能收益同步放大'
+  },
+  {
+    id: 'critical_lens',
+    name: '暴击透镜',
+    archetype: 'ballistics',
+    maxStacks: 4,
+    weight: 9,
+    icon: 'crit',
+    summary: '22% (+14%/层) 概率触发 2.2× 暴击伤害，击杀时直接穿透不反弹'
+  },
+  {
+    id: 'aegis_barrier',
+    name: '棱镜护盾',
+    archetype: 'ballistics',
+    maxStacks: 4,
+    weight: 7,
+    icon: 'shield',
+    summary: '立即获得 +1 层底部护盾（最多 3 层）：挡住一次触底危机并气化底行砖块'
+  }
+]
+
+export const UPGRADE_BY_ID: Readonly<Record<string, UpgradeDef>> = Object.fromEntries(
+  UPGRADE_CATALOG.map((u) => [u.id, u])
+)
+
+export const CORE_BY_ID: Readonly<Record<PrismCoreId, PrismCoreDef>> = {
+  scatter: PRISM_CORES[0],
+  beam: PRISM_CORES[1],
+  nova: PRISM_CORES[2]
+}
+
+export function isPrismCoreId(value: unknown): value is PrismCoreId {
+  return value === 'scatter' || value === 'beam' || value === 'nova'
+}
+
+export function getArchetypeMeta(archetypeId: ArchetypeId): ArchetypeMeta {
+  return Object.values(ARCHETYPES).find((a) => a.id === archetypeId) ?? ARCHETYPES.BALLISTICS
+}
+
+export function computeBuildStats(state: Pick<GameState, 'relics' | 'baseDamage'>): BuildStats {
+  const r = state.relics ?? {}
+  const stacks = (id: string): number => r[id] ?? 0
+
+  const baseDamage = Math.max(1, state.baseDamage)
+
+  // Split
+  const splitChance =
+    stacks('prism_split') > 0 ? Math.min(0.65, 0.18 + (stacks('prism_split') - 1) * 0.1) : 0
+  const diamondBonusSpawns = stacks('diamond_amplify')
+  const miniDamageMult = 0.65 + stacks('diamond_amplify') * 0.35
+  const echoEvery = stacks('cascade_echo') > 0 ? Math.max(6, 17 - stacks('cascade_echo') * 3) : 0
+
+  // Laser
+  const firstLaserCount = stacks('first_laser')
+  const verticalLaserEvery =
+    stacks('vertical_pulse') > 0 ? Math.max(5, 13 - stacks('vertical_pulse') * 2) : 0
+  const laserDamageMult = 1 + stacks('laser_overcharge') * 0.65
+  const laserVulnerable = stacks('laser_overcharge') > 0
+
+  // Blast
+  const novaDamage =
+    stacks('nova_shatter') > 0 ? Math.round(baseDamage * (3 + (stacks('nova_shatter') - 1) * 2)) : 0
+  const burnDamage =
+    stacks('thermal_burn') > 0
+      ? Math.round(baseDamage * (2 + (stacks('thermal_burn') - 1) * 1.5))
+      : 0
+  const chainDetonate = stacks('chain_detonate')
+
+  // Frost
+  const freezeChance =
+    stacks('cryo_prism') > 0 ? Math.min(0.75, 0.24 + (stacks('cryo_prism') - 1) * 0.12) : 0
+  const brittleMult =
+    1 + (stacks('brittle_shatter') > 0 ? 0.6 + (stacks('brittle_shatter') - 1) * 0.45 : 0)
+  const gravityEvery =
+    stacks('gravity_well') > 0 ? (stacks('gravity_well') >= 2 ? 2 : 3) : 0
+
+  // Ballistics
+  const critChance =
+    stacks('critical_lens') > 0 ? Math.min(0.78, 0.22 + (stacks('critical_lens') - 1) * 0.14) : 0
+  const critMult = 2.2
+
+  return {
+    baseDamage,
+    splitChance,
+    diamondBonusSpawns,
+    miniDamageMult,
+    echoEvery,
+    firstLaserCount,
+    verticalLaserEvery,
+    laserDamageMult,
+    laserVulnerable,
+    novaDamage,
+    burnDamage,
+    chainDetonate,
+    freezeChance,
+    brittleMult,
+    gravityEvery,
+    critChance,
+    critMult
+  }
+}
+
+export function applyUpgradeToState(state: GameState, upgradeId: string): boolean {
+  const def = UPGRADE_BY_ID[upgradeId]
+  if (!def) return false
+  const current = state.relics[upgradeId] ?? 0
+  if (current >= def.maxStacks) return false
+
+  state.relics[upgradeId] = current + 1
+
+  if (upgradeId === 'photon_pack') {
+    state.ballCount += 3
+  } else if (upgradeId === 'high_energy') {
+    state.baseDamage += 1
+  } else if (upgradeId === 'aegis_barrier') {
+    state.shields = Math.min(3, state.shields + 1)
+  }
+
+  return true
+}
+
+export function rollUpgradeChoices(
+  state: GameState,
+  randFn: () => number,
+  count = 3
+): string[] {
+  const pool = UPGRADE_CATALOG.filter((u) => {
+    const owned = state.relics[u.id] ?? 0
+    if (owned >= u.maxStacks) return false
+    if (u.id === 'aegis_barrier' && state.shields >= 3) return false
+    return true
+  })
+
+  if (pool.length <= count) {
+    return pool.map((u) => u.id)
+  }
+
+  const coreArchetype = CORE_BY_ID[state.coreId]?.archetype
+  const ownedArchetypes = new Set<ArchetypeId>()
+  for (const [id, st] of Object.entries(state.relics)) {
+    const def = UPGRADE_BY_ID[id]
+    if (st > 0 && def) ownedArchetypes.add(def.archetype)
+  }
+
+  const weighted = pool.map((u) => {
+    let w = u.weight
+    if (u.archetype === coreArchetype) w *= 1.35
+    if (ownedArchetypes.has(u.archetype)) w *= 1.2
+    return { id: u.id, weight: w }
+  })
+
+  const picks: string[] = []
+  for (let i = 0; i < count && weighted.length > 0; i++) {
+    const total = weighted.reduce((acc, item) => acc + item.weight, 0)
+    let r = randFn() * total
+    let chosenIdx = weighted.length - 1
+    for (let j = 0; j < weighted.length; j++) {
+      r -= weighted[j].weight
+      if (r <= 0) {
+        chosenIdx = j
+        break
+      }
+    }
+    picks.push(weighted[chosenIdx].id)
+    weighted.splice(chosenIdx, 1)
+  }
+
+  return picks
+}

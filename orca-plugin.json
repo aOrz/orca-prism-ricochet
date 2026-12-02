@@ -1,0 +1,36 @@
+{
+  "manifestVersion": 2,
+  "id": "prism-ricochet",
+  "name": "Prism Ricochet",
+  "version": "1.0.0",
+  "description": "Original optical physics roguelite ricochet game for the Orca sidebar. Aim glowing photons through geometric prisms, build synergies, and pause anytime.",
+  "license": "MIT",
+  "engines": {
+    "orca": ">=1.4.274"
+  },
+  "execution": "sandboxed-ui",
+  "pluginApi": 1,
+  "capabilities": [],
+  "contributes": {
+    "panels": [
+      {
+        "id": "prism-ricochet",
+        "title": "Prism Ricochet",
+        "icon": {
+          "path": "M12 3L3 19h18L12 3z M12 9L8 16h8L12 9z",
+          "viewBox": "0 0 24 24",
+          "mode": "stroke"
+        },
+        "entry": "panel/index.html",
+        "ui": "html"
+      }
+    ],
+    "commands": [
+      {
+        "id": "prism-ricochet.open",
+        "title": "Prism Ricochet: Open Sidebar",
+        "action": "sidebar.right.toggle"
+      }
+    ]
+  }
+}
